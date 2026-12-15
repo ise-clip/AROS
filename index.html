@@ -803,6 +803,7 @@
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
 
+    const TARGET_UID = "TQDGETFCCId5iIccckQ2SHxnSJB2";
     const START_DATE = new Date(2020, 2, 26);
     let currentUser = null;
     let allMemories = [];
@@ -817,7 +818,7 @@
       if (user) {
         currentUser = user;
         initHomeData();
-        subscribeToMemories(user.uid);
+        subscribeToMemories();
         showScreen('homeScreen');
       } else {
         currentUser = null;
@@ -896,8 +897,8 @@
       }
     }
 
-    function subscribeToMemories(uid) {
-      const memoriesRef = collection(db, 'users', uid, 'memories');
+    function subscribeToMemories() {
+      const memoriesRef = collection(db, 'users', TARGET_UID, 'memories');
       
       unsubscribeMemories = onSnapshot(memoriesRef, (snapshot) => {
         const now = new Date();
@@ -933,7 +934,7 @@
 
     async function addMemory(dateObj, descriptionText) {
       if (!currentUser) return;
-      const memoriesRef = collection(db, 'users', currentUser.uid, 'memories');
+      const memoriesRef = collection(db, 'users', TARGET_UID, 'memories');
       await addDoc(memoriesRef, {
         date: Timestamp.fromDate(dateObj),
         description: descriptionText,
@@ -943,7 +944,7 @@
 
     async function softDeleteMemory(id) {
       if (!currentUser) return;
-      const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
+      const docRef = doc(db, 'users', TARGET_UID, 'memories', id);
       await updateDoc(docRef, {
         deletedAt: Timestamp.now()
       });
@@ -951,7 +952,7 @@
 
     async function restoreMemory(id) {
       if (!currentUser) return;
-      const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
+      const docRef = doc(db, 'users', TARGET_UID, 'memories', id);
       await updateDoc(docRef, {
         deletedAt: null
       });
@@ -959,7 +960,7 @@
 
     async function hardDeleteMemory(id) {
       if (!currentUser) return;
-      const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
+      const docRef = doc(db, 'users', TARGET_UID, 'memories', id);
       await deleteDoc(docRef);
     }
 
