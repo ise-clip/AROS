@@ -1,523 +1,781 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { 
-  getAuth, 
-  onAuthStateChanged, 
-  signInWithEmailAndPassword, 
-  signOut 
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { 
-  getFirestore, 
-  collection, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  doc, 
-  onSnapshot, 
-  Timestamp 
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-// هەمان کۆنفیگی فایەربەیسەکەت لە firebase_options.dart
-const firebaseConfig = {
-  apiKey: "AIzaSyDYzYWUL30SyYYwSzBt1Xuqc4d1Up3f1hM",
-  authDomain: "memory-app-2025-84c3f.firebaseapp.com",
-  projectId: "memory-app-2025-84c3f",
-  storageBucket: "memory-app-2025-84c3f.firebasestorage.app",
-  messagingSenderId: "268732183976",
-  appId: "1:268732183976:web:11bf0a2db48be0398c199d",
-  measurementId: "G-BDF1HQNMGX"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-// Global State
-const START_DATE = new Date(2020, 2, 26); // 26 - 3 - 2020
-let currentUser = null;
-let allMemories = [];
-let unsubscribeMemories = null;
-
-// Screen Navigation
-function showScreen(screenId) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(screenId).classList.add('active');
-}
-
-// ------------------------------------------------------------
-// 1. AUTHENTICATION (AuthGate & LoginScreen)
-// ------------------------------------------------------------
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    currentUser = user;
-    initHomeData();
-    subscribeToMemories(user.uid);
-    showScreen('homeScreen');
-  } else {
-    currentUser = null;
-    allMemories = [];
-    if (unsubscribeMemories) {
-      unsubscribeMemories();
-      unsubscribeMemories = null;
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ژمێرەری یادگارییەکان</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    showScreen('loginScreen');
-  }
-});
 
-const loginBtn = document.getElementById('loginBtn');
-const emailInput = document.getElementById('emailInput');
-const passwordInput = document.getElementById('passwordInput');
-const loginError = document.getElementById('loginError');
-
-loginBtn.addEventListener('click', async () => {
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
-  loginError.classList.add('hidden');
-  loginBtn.disabled = true;
-  document.getElementById('loginBtnText').classList.add('hidden');
-  document.getElementById('loginSpinner').classList.remove('hidden');
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    loginError.classList.remove('hidden');
-    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email') {
-      loginError.textContent = 'ئیمەیڵێکی دروست بنووسە';
-    } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-      loginError.textContent = 'وشەی نهێنی هەڵەیە';
-    } else {
-      loginError.textContent = 'هەڵەیەک ڕوویدا، تکایە دووبارە هەوڵبدەرەوە';
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      direction: rtl;
+      overflow-x: hidden;
+      min-height: 100vh;
     }
-  } finally {
-    loginBtn.disabled = false;
-    document.getElementById('loginBtnText').classList.remove('hidden');
-    document.getElementById('loginSpinner').classList.add('hidden');
-  }
-});
 
-// ------------------------------------------------------------
-// 2. HOME COUNTER & DATE CALCULATIONS
-// ------------------------------------------------------------
-function initHomeData() {
-  const now = new Date();
-  
-  // Update Current Date Label
-  document.getElementById('todayDateLabel').textContent = 
-    `یادگارییەکانی بەرواری ئەمڕۆ : ${now.getDate()} - ${now.getMonth() + 1} - ${now.getFullYear()}`;
-
-  // Calculate Total Days since 26-3-2020
-  const diffMs = now - START_DATE;
-  const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  document.getElementById('daysCount').textContent = totalDays;
-
-  // Calculate Days Until Thursday (4 = Thursday in JS getDay())
-  const targetDay = 4;
-  const todayWeekday = now.getDay();
-  const badge = document.getElementById('thursdayBadge');
-  const countSpan = document.getElementById('thursdayCount');
-  const textSpan = document.getElementById('thursdayText');
-
-  if (todayWeekday === targetDay) {
-    badge.classList.add('love-day');
-    countSpan.textContent = '';
-    textSpan.textContent = ' 💙 ڕۆژی خۆشەویستی 💙 ';
-    textSpan.className = '';
-  } else {
-    badge.classList.remove('love-day');
-    let daysUntil = todayWeekday < targetDay 
-      ? targetDay - todayWeekday 
-      : 7 - todayWeekday + targetDay;
-    countSpan.textContent = `${daysUntil} `;
-    textSpan.textContent = ' ڕۆژ ماوە بۆ پێنج شەممە ';
-    textSpan.className = 'blue-text';
-  }
-}
-
-// ------------------------------------------------------------
-// 3. FIRESTORE REAL-TIME STREAM & CRUD
-// ------------------------------------------------------------
-function subscribeToMemories(uid) {
-  const memoriesRef = collection(db, 'users', uid, 'memories');
-  
-  unsubscribeMemories = onSnapshot(memoriesRef, (snapshot) => {
-    const now = new Date();
-    const loaded = [];
-
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      const memDate = data.date ? data.date.toDate() : new Date();
-      const deletedAt = data.deletedAt ? data.deletedAt.toDate() : null;
-
-      // Auto hard-delete after 3 days in trash
-      if (deletedAt) {
-        const diffDays = Math.floor((now - deletedAt) / (1000 * 60 * 60 * 24));
-        if (diffDays >= 3) {
-          hardDeleteMemory(docSnap.id);
-          return;
-        }
-      }
-
-      loaded.push({
-        id: docSnap.id,
-        date: memDate,
-        description: data.description || '',
-        deletedAt: deletedAt
-      });
-    });
-
-    allMemories = loaded;
-    renderAllViews();
-  }, (error) => {
-    console.error("Firestore error:", error);
-  });
-}
-
-async function addMemory(dateObj, descriptionText) {
-  if (!currentUser) return;
-  const memoriesRef = collection(db, 'users', currentUser.uid, 'memories');
-  await addDoc(memoriesRef, {
-    date: Timestamp.fromDate(dateObj),
-    description: descriptionText,
-    deletedAt: null
-  });
-}
-
-async function softDeleteMemory(id) {
-  if (!currentUser) return;
-  const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
-  await updateDoc(docRef, {
-    deletedAt: Timestamp.now()
-  });
-}
-
-async function restoreMemory(id) {
-  if (!currentUser) return;
-  const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
-  await updateDoc(docRef, {
-    deletedAt: null
-  });
-}
-
-async function hardDeleteMemory(id) {
-  if (!currentUser) return;
-  const docRef = doc(db, 'users', currentUser.uid, 'memories', id);
-  await deleteDoc(docRef);
-}
-
-// ------------------------------------------------------------
-// 4. RENDERING MEMORY CARDS & LISTS
-// ------------------------------------------------------------
-function formatDateDifference(date) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const memDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.floor((today - memDay) / (1000 * 60 * 60 * 24));
-
-  if (diffDays <= 0) return ['ئەمڕۆ', ''];
-  if (diffDays === 1) return ['1', 'ڕۆژ'];
-  if (diffDays < 7) return [`${diffDays}`, 'ڕۆژ'];
-  if (diffDays < 30) return [`${Math.floor(diffDays / 7)}`, 'هەفتە'];
-  if (diffDays < 365) return [`${Math.floor(diffDays / 30)}`, 'مانگ'];
-  return [`${Math.floor(diffDays / 365)}`, 'ساڵ'];
-}
-
-function createMemoryCardElement(memory, { isTrash = false, suffixText = 'تێپەڕیوە', showDeleteBtn = false }) {
-  const card = document.createElement('div');
-  card.className = `memory-card ${isTrash ? 'trash-card' : ''}`;
-
-  const [numPart, unitPart] = formatDateDifference(memory.date);
-  let timePassedHTML = '';
-  if (numPart === 'ئەمڕۆ') {
-    timePassedHTML = `<span class="today-pill">ئەمڕۆ</span>`;
-  } else {
-    timePassedHTML = `
-      <span class="red-circle">${numPart}</span>
-      <span>${unitPart} ${suffixText}</span>
-    `;
-  }
-
-  const dateHTML = `
-    <span>${memory.date.getFullYear()} - ${memory.date.getMonth() + 1} -</span>
-    <span class="red-circle">${memory.date.getDate()}</span>
-  `;
-
-  // Format description with yellow timestamp before ' >>> '
-  let bodyHTML = '';
-  if (memory.description) {
-    const parts = memory.description.split(' >>> ');
-    if (parts.length > 1) {
-      const timestamp = parts[0];
-      const memo = parts.slice(1).join(' >>> ');
-      bodyHTML = `<span class="yellow-timestamp">${escapeHTML(timestamp)} >>> </span>${escapeHTML(memo)}`;
-    } else {
-      bodyHTML = escapeHTML(memory.description);
+    .hidden {
+      display: none !important;
     }
-  }
 
-  card.innerHTML = `
-    <div class="card-header">
-      <div class="time-passed-group">${timePassedHTML}</div>
-      ${memory.description ? `
-        <div class="card-arrow">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-          </svg>
+    .screen {
+      display: none;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .center-screen {
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .app-container {
+      justify-content: space-between;
+      height: 100vh;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #007AFF;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .spinner-small {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .login-card {
+      width: 100%;
+      background-color: #1C1C1E;
+      padding: 32px 26px;
+      border-radius: 25px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .login-card h1 {
+      font-size: 30px;
+      font-weight: 900;
+      margin-bottom: 36px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .input-group input {
+      width: 100%;
+      background-color: rgba(0, 0, 0, 0.35);
+      border: 1px solid transparent;
+      border-radius: 15px;
+      padding: 16px;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #007AFF;
+    }
+
+    .input-group input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .error-text {
+      color: #FF3B30;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary {
+      background-color: #007AFF;
+      color: #ffffff;
+      border: none;
+      border-radius: 18px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, background-color 0.2s;
+      flex: 1;
+    }
+
+    .btn-primary:disabled {
+      background-color: #2C2C2E;
+      color: rgba(255, 255, 255, 0.4);
+      cursor: not-allowed;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      color: #007AFF;
+      border: 2px solid #007AFF;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-outline:active {
+      background-color: rgba(0, 122, 255, 0.12);
+    }
+
+    .full-width {
+      width: 100%;
+    }
+
+    .app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background-color: #000000;
+      flex-shrink: 0;
+    }
+
+    .app-bar h2 {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .app-bar .spacer {
+      width: 36px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .home-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-top: 8px;
+    }
+
+    .counter-card {
+      background-color: #1C1C1E;
+      margin: 0 22px;
+      padding: 28px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .start-date-label {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.54);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .days-number {
+      font-size: 88px;
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+      margin: 4px 0;
+    }
+
+    .days-subtitle {
+      font-size: 19px;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .thursday-badge {
+      display: inline-block;
+      padding: 9px 20px;
+      border-radius: 35px;
+      border: 1px solid #007AFF;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .thursday-badge.love-day {
+      border-color: #FF3B30;
+      color: #FF3B30;
+    }
+
+    .red-num {
+      color: #FF3B30;
+      margin-left: 4px;
+    }
+
+    .blue-text {
+      color: #007AFF;
+    }
+
+    .section-header {
+      text-align: center;
+      padding: 18px 24px 10px;
+      flex-shrink: 0;
+    }
+
+    .section-header p {
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .list-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-top: 10px;
+    }
+
+    .memories-list {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    .empty-state {
+      height: 100%;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.4);
+      font-weight: 700;
+      text-align: center;
+      padding: 20px;
+      gap: 8px;
+    }
+
+    .empty-state .sub-hint {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .memory-card {
+      background: linear-gradient(180deg, #007AFF 0%, #0040DD 100%);
+      margin: 6px 22px;
+      padding: 12px 14px;
+      border-radius: 15px;
+      box-shadow: 0 3px 8px rgba(0, 122, 255, 0.3);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      position: relative;
+    }
+
+    .memory-card.trash-card {
+      background: linear-gradient(180deg, #424245 0%, #212124 100%);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .time-passed-group, .date-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .red-circle {
+      width: 26px;
+      height: 26px;
+      background-color: #FF3B30;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .today-pill {
+      background-color: #FF3B30;
+      padding: 4px 10px;
+      border-radius: 15px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-arrow {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      transition: transform 0.25s ease;
+      color: rgba(255, 255, 255, 0.6);
+      display: flex;
+    }
+
+    .memory-card.expanded .card-arrow {
+      transform: translateX(-50%) rotate(180deg);
+    }
+
+    .card-actions-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .soft-delete-btn {
+      background: rgba(255, 59, 48, 0.25);
+      border: none;
+      color: #ffffff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+
+    .soft-delete-btn:hover {
+      background: #FF3B30;
+    }
+
+    .card-body {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.6;
+      text-align: right;
+      word-wrap: break-word;
+    }
+
+    .memory-card.expanded .card-body {
+      display: block;
+    }
+
+    .trash-card .card-body {
+      text-decoration: line-through;
+    }
+
+    .yellow-timestamp {
+      color: #FFD60A;
+    }
+
+    .trash-item-wrapper {
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .trash-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 38px 2px;
+    }
+
+    .trash-info {
+      text-align: center;
+    }
+
+    .days-left-text {
+      color: #FF453A;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .deleted-date-text {
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 10.5px;
+      margin-top: 3px;
+    }
+
+    .trash-action-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .trash-action-btn.delete-forever {
+      color: #FF3B30;
+    }
+
+    .trash-action-btn.restore {
+      color: #32D74B;
+    }
+
+    .bottom-bar {
+      display: flex;
+      gap: 14px;
+      padding: 12px 22px 22px;
+      background-color: #000000;
+      box-shadow: 0 -5px 20px rgba(0, 122, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .trash-footer {
+      background-color: #1C1C1E;
+      padding: 8px;
+      flex-shrink: 0;
+    }
+
+    .trash-nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .trash-icon-circle {
+      background-color: #000000;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop, .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.72);
+      display: flex;
+      z-index: 100;
+    }
+
+    .modal-backdrop {
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-sheet {
+      background-color: #1C1C1E;
+      width: 100%;
+      max-width: 520px;
+      border-radius: 30px 30px 0 0;
+      padding: 28px 26px 34px;
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-sheet h3 {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .date-picker-box {
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 15px;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .date-picker-box input[type="date"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .textarea-wrapper textarea {
+      width: 100%;
+      background-color: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 15px;
+      padding: 14px 16px;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      resize: none;
+      outline: none;
+      margin-bottom: 22px;
+    }
+
+    .textarea-wrapper textarea:focus {
+      border-color: #007AFF;
+    }
+
+    .textarea-wrapper textarea::placeholder {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .dialog-backdrop {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 200;
+    }
+
+    .dialog-box {
+      background-color: #1C1C1E;
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 340px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dialog-box h4 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .dialog-box p {
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 16px;
+    }
+
+    .dialog-btn {
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 10px;
+    }
+
+    .dialog-btn.cancel {
+      color: #8E8E93;
+    }
+
+    .dialog-btn.confirm {
+      color: #FF453A;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loadingScreen" class="screen active center-screen">
+    <div class="spinner"></div>
+  </div>
+
+  <div id="loginScreen" class="screen center-screen">
+    <div class="login-card">
+      <h1>چوونەژوورەوە</h1>
+      <div class="input-group">
+        <input type="email" id="emailInput" placeholder="ئیمەیڵ" autocomplete="email" />
+        <input type="password" id="passwordInput" placeholder="وشەی نهێنی" autocomplete="current-password" />
+      </div>
+      <p id="loginError" class="error-text hidden"></p>
+      <button id="loginBtn" class="btn-primary full-width">
+        <span id="loginBtnText">چوونەژوورەوە</span>
+        <div id="loginSpinner" class="spinner-small hidden"></div>
+      </button>
+    </div>
+  </div>
+
+  <div id="homeScreen" class="screen app-container">
+    <header class="app-bar">
+      <div class="spacer"></div>
+      <h2>یادگارییەکانمان</h2>
+      <button id="logoutBtn" class="icon-btn" title="چوونەدەرەوە">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="home-content">
+      <div class="counter-card">
+        <p class="start-date-label">بەرواری یەکترناسینمان : 26 - 3 - 2020</p>
+        <div id="daysCount" class="days-number">0</div>
+        <p class="days-subtitle">ڕۆژە پێکەوەین</p>
+        <div id="thursdayBadge" class="thursday-badge">
+          <span id="thursdayCount" class="red-num"></span>
+          <span id="thursdayText" class="blue-text"></span>
         </div>
-      ` : ''}
-      <div class="date-group">
-        ${dateHTML}
-        ${showDeleteBtn ? `
-          <button class="soft-delete-btn" title="سڕینەوە">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-            </svg>
-          </button>
-        ` : ''}
+      </div>
+
+      <div class="section-header">
+        <p id="todayDateLabel">یادگارییەکانی بەرواری ئەمڕۆ : </p>
+      </div>
+
+      <div id="todaysMemoriesList" class="memories-list"></div>
+    </main>
+
+    <footer class="bottom-bar">
+      <button id="openAddModalBtn" class="btn-primary">تۆمارکردنی یادگاری</button>
+      <button id="openArchiveBtn" class="btn-outline">بینینی یادگاری</button>
+    </footer>
+  </div>
+
+  <div id="archiveScreen" class="screen app-container">
+    <header class="app-bar">
+      <button id="backFromArchiveBtn" class="icon-btn" title="گەڕانەوە">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+        </svg>
+      </button>
+      <h2>ئەرشیفی یادگارییەکان</h2>
+      <div class="spacer"></div>
+    </header>
+
+    <main class="list-content">
+      <div id="archiveMemoriesList" class="memories-list"></div>
+    </main>
+
+    <footer class="trash-footer">
+      <button id="openTrashBtn" class="trash-nav-btn">
+        <span class="trash-icon-circle">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4z"/>
+          </svg>
+        </span>
+        <span>سەلەی سڕاوەکان</span>
+      </button>
+    </footer>
+  </div>
+
+  <div id="trashScreen" class="screen app-container">
+    <header class="app-bar">
+      <button id="backFromTrashBtn" class="icon-btn" title="گەڕانەوە">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+        </svg>
+      </button>
+      <h2>سەلەی سڕاوەکان</h2>
+      <div class="spacer"></div>
+    </header>
+
+    <main class="list-content">
+      <div id="trashMemoriesList" class="memories-list"></div>
+    </main>
+  </div>
+
+  <div id="addMemoryModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <h3>تۆمارکردنی یادگاری</h3>
+      
+      <div class="date-picker-box" onclick="document.getElementById('memoryDateInput').showPicker()">
+        <span id="selectedDateDisplay">2025/1/1</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#007AFF">
+          <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/>
+        </svg>
+        <input type="date" id="memoryDateInput" min="2020-03-26" />
+      </div>
+
+      <div class="textarea-wrapper">
+        <textarea id="memoryDescInput" rows="3" placeholder="لەم ڕۆژە چی ڕوویدا ؟"></textarea>
+      </div>
+
+      <button id="saveMemoryBtn" class="btn-primary full-width" disabled>پاشەکەوتکردن</button>
+    </div>
+  </div>
+
+  <div id="confirmDialog" class="dialog-backdrop hidden">
+    <div class="dialog-box">
+      <h4 id="dialogTitle">دڵنیای؟</h4>
+      <p id="dialogMessage">پەیام</p>
+      <div class="dialog-actions">
+        <button id="dialogCancelBtn" class="dialog-btn cancel">نەخێر</button>
+        <button id="dialogConfirmBtn" class="dialog-btn confirm">بەڵێ</button>
       </div>
     </div>
-    ${memory.description ? `<div class="card-body">${bodyHTML}</div>` : ''}
-  `;
+  </div>
 
-  // Expand / Collapse on tap
-  card.addEventListener('click', (e) => {
-    if (e.target.closest('.soft-delete-btn')) return;
-    if (memory.description) {
-      card.classList.toggle('expanded');
-    }
-  });
-
-  // Soft Delete button in Archive
-  if (showDeleteBtn) {
-    const delBtn = card.querySelector('.soft-delete-btn');
-    delBtn.addEventListener('click', () => {
-      showConfirmDialog(
-        'دڵنیای لە سڕینەوە؟',
-        'ئەم یادگارییە دەچێتە سەلەی سڕاوەکان.',
-        'بەڵێ',
-        () => softDeleteMemory(memory.id)
-      );
-    });
-  }
-
-  return card;
-}
-
-function renderAllViews() {
-  const now = new Date();
-
-  // 1. Today's Memories (Home Screen)
-  const todaysListEl = document.getElementById('todaysMemoriesList');
-  todaysListEl.innerHTML = '';
-  const todaysMemories = allMemories.filter(m => 
-    m.deletedAt === null &&
-    m.date.getDate() === now.getDate() &&
-    m.date.getMonth() === now.getMonth()
-  );
-
-  if (todaysMemories.length === 0) {
-    todaysListEl.innerHTML = `<div class="empty-state">بۆ ئەمڕۆ هیچ یادگارییەک تۆمار نەکراوە</div>`;
-  } else {
-    todaysMemories.forEach(mem => {
-      todaysListEl.appendChild(createMemoryCardElement(mem, { suffixText: 'تێپەڕی' }));
-    });
-  }
-
-  // 2. Archive Memories (Sorted newest first)
-  const archiveListEl = document.getElementById('archiveMemoriesList');
-  archiveListEl.innerHTML = '';
-  const activeMemories = allMemories
-    .filter(m => m.deletedAt === null)
-    .sort((a, b) => b.date - a.date);
-
-  if (activeMemories.length === 0) {
-    archiveListEl.innerHTML = `<div class="empty-state">هیچ یادگارییەکتان نییە</div>`;
-  } else {
-    activeMemories.forEach(mem => {
-      archiveListEl.appendChild(createMemoryCardElement(mem, { 
-        suffixText: 'تێپەڕیوە', 
-        showDeleteBtn: true 
-      }));
-    });
-  }
-
-  // 3. Trash Bin Memories (Sorted by deletedAt descending)
-  const trashListEl = document.getElementById('trashMemoriesList');
-  trashListEl.innerHTML = '';
-  const deletedMemories = allMemories
-    .filter(m => m.deletedAt !== null)
-    .sort((a, b) => b.deletedAt - a.deletedAt);
-
-  if (deletedMemories.length === 0) {
-    trashListEl.innerHTML = `
-      <div class="empty-state">
-        <svg viewBox="0 0 24 24" width="60" height="60" fill="#8E8E93">
-          <path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/>
-        </svg>
-        <div>سەلەکە بەتاڵە</div>
-        <div class="sub-hint">ئەو یادگارییانە دوای ٣ ڕۆژ دەسڕێنەوە</div>
-      </div>
-    `;
-  } else {
-    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    deletedMemories.forEach(mem => {
-      const delMidnight = new Date(mem.deletedAt.getFullYear(), mem.deletedAt.getMonth(), mem.deletedAt.getDate());
-      const daysInTrash = Math.floor((todayMidnight - delMidnight) / (1000 * 60 * 60 * 24));
-      const daysLeft = 3 - daysInTrash;
-      const daysLeftLabel = daysLeft > 1 ? `${daysLeft} ڕۆژی ماوە` : daysLeft === 1 ? '١ ڕۆژی ماوە' : 'دەسڕێتەوە...';
-
-      const wrapper = document.createElement('div');
-      wrapper.className = 'trash-item-wrapper';
-      wrapper.appendChild(createMemoryCardElement(mem, { isTrash: true, suffixText: 'تێپەڕیوە' }));
-
-      const controls = document.createElement('div');
-      controls.className = 'trash-controls';
-      controls.innerHTML = `
-        <button class="trash-action-btn delete-forever" title="سڕینەوەی یەکجاری">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm2.46-7.12l1.41-1.41L12 12.59l2.12-2.12 1.41 1.41L13.41 14l2.12 2.12-1.41 1.41L12 15.41l-2.12 2.12-1.41-1.41L10.59 14l-2.13-2.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4z"/>
-          </svg>
-        </button>
-        <div class="trash-info">
-          <div class="days-left-text">${daysLeftLabel}</div>
-          <div class="deleted-date-text">سڕاوەتەوە لە : ${mem.deletedAt.getDate()}/${mem.deletedAt.getMonth() + 1}/${mem.deletedAt.getFullYear()}</div>
-        </div>
-        <button class="trash-action-btn restore" title="گەڕاندنەوە بۆ ئەرشیف">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-            <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
-          </svg>
-        </button>
-      `;
-
-      controls.querySelector('.delete-forever').addEventListener('click', () => {
-        showConfirmDialog(
-          'سڕینەوەی یەکجاری',
-          'دەتەوێ ئەم یادگاریە بەیەک جاری بسڕیتەوە ؟',
-          'سڕینەوە',
-          () => hardDeleteMemory(mem.id)
-        );
-      });
-
-      controls.querySelector('.restore').addEventListener('click', () => {
-        restoreMemory(mem.id);
-      });
-
-      wrapper.appendChild(controls);
-      trashListEl.appendChild(wrapper);
-    });
-  }
-}
-
-// ------------------------------------------------------------
-// 5. ADD MEMORY MODAL & KURDISH DAY FORMATTER
-// ------------------------------------------------------------
-const addModal = document.getElementById('addMemoryModal');
-const memoryDateInput = document.getElementById('memoryDateInput');
-const selectedDateDisplay = document.getElementById('selectedDateDisplay');
-const memoryDescInput = document.getElementById('memoryDescInput');
-const saveMemoryBtn = document.getElementById('saveMemoryBtn');
-
-function getKurdishDayName(jsDay) {
-  const days = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
-  return days[jsDay] || '';
-}
-
-function resetAndOpenAddModal() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  
-  memoryDateInput.max = `${yyyy}-${mm}-${dd}`;
-  memoryDateInput.value = `${yyyy}-${mm}-${dd}`;
-  selectedDateDisplay.textContent = `${yyyy}/${now.getMonth() + 1}/${now.getDate()}`;
-  
-  memoryDescInput.value = '';
-  saveMemoryBtn.disabled = true;
-  addModal.classList.remove('hidden');
-}
-
-memoryDateInput.addEventListener('change', () => {
-  if (!memoryDateInput.value) return;
-  const [y, m, d] = memoryDateInput.value.split('-').map(Number);
-  selectedDateDisplay.textContent = `${y}/${m}/${d}`;
-});
-
-memoryDescInput.addEventListener('input', () => {
-  saveMemoryBtn.disabled = memoryDescInput.value.trim().length === 0;
-});
-
-saveMemoryBtn.addEventListener('click', async () => {
-  const text = memoryDescInput.value.trim();
-  if (!text || !memoryDateInput.value) return;
-
-  saveMemoryBtn.disabled = true;
-  const [y, m, d] = memoryDateInput.value.split('-').map(Number);
-  const selectedDate = new Date(y, m - 1, d);
-  
-  const now = new Date();
-  const dayName = getKurdishDayName(selectedDate.getDay());
-  let hour = now.getHours();
-  if (hour > 12) hour -= 12;
-  if (hour === 0) hour = 12;
-  const formattedTime = `${hour}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-  const fullDescription = `ڕۆژی ${dayName} کاتژمێر ${formattedTime} >>> ${text}`;
-
-  await addMemory(selectedDate, fullDescription);
-  addModal.classList.add('hidden');
-});
-
-// Close modal when clicking backdrop
-addModal.addEventListener('click', (e) => {
-  if (e.target === addModal) {
-    addModal.classList.add('hidden');
-  }
-});
-
-// ------------------------------------------------------------
-// 6. NAVIGATION & CONFIRM DIALOGS
-// ------------------------------------------------------------
-document.getElementById('openAddModalBtn').addEventListener('click', resetAndOpenAddModal);
-document.getElementById('openArchiveBtn').addEventListener('click', () => showScreen('archiveScreen'));
-document.getElementById('backFromArchiveBtn').addEventListener('click', () => showScreen('homeScreen'));
-document.getElementById('openTrashBtn').addEventListener('click', () => showScreen('trashScreen'));
-document.getElementById('backFromTrashBtn').addEventListener('click', () => showScreen('archiveScreen'));
-
-document.getElementById('logoutBtn').addEventListener('click', () => {
-  showConfirmDialog(
-    'چوونەدەرەوە',
-    'دڵنیای دەتەوێ بچیتە دەرەوە؟',
-    'بەڵێ',
-    () => signOut(auth)
-  );
-});
-
-let confirmCallback = null;
-const confirmDialog = document.getElementById('confirmDialog');
-
-function showConfirmDialog(title, message, confirmText, onConfirm) {
-  document.getElementById('dialogTitle').textContent = title;
-  document.getElementById('dialogMessage').textContent = message;
-  document.getElementById('dialogConfirmBtn').textContent = confirmText;
-  confirmCallback = onConfirm;
-  confirmDialog.classList.remove('hidden');
-}
-
-document.getElementById('dialogCancelBtn').addEventListener('click', () => {
-  confirmDialog.classList.add('hidden');
-  confirmCallback = null;
-});
-
-document.getElementById('dialogConfirmBtn').addEventListener('click', () => {
-  confirmDialog.classList.add('hidden');
-  if (confirmCallback) {
-    confirmCallback();
-    confirmCallback = null;
-  }
-});
-
-function escapeHTML(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
+  <script type="module" src="app.js"></script>
+</body>
+</html>
