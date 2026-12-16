@@ -2,15 +2,36 @@
 <html lang="ku" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ژمێرەری یادگارییەکان</title>
+
+  <!-- PWA & Mobile App Settings -->
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="یادگارییەکانمان" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="یادگارییەکانمان" />
+  <link id="dynamicManifest" rel="manifest" />
+
+  <!-- NRT Kurdish Font & Fallback -->
+  <link href="https://fonts.cdnfonts.com/css/nrt-reg" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
+
   <style>
+    :root {
+      --flutter-blue: #2196F3;
+      --card-blue-top: #007AFF;
+      --card-blue-bottom: #0040DD;
+      --badge-red: #FF3B30;
+      --panel-dark: #1C1C1E;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'NRT', 'NRT Reg', 'Noto Sans Arabic', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -20,6 +41,9 @@
       direction: rtl;
       overflow-x: hidden;
       min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     .hidden {
@@ -29,8 +53,9 @@
     .screen {
       display: none;
       min-height: 100vh;
+      min-height: 100dvh;
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       margin: 0 auto;
     }
 
@@ -48,13 +73,15 @@
     .app-container {
       justify-content: space-between;
       height: 100vh;
+      height: 100dvh;
     }
 
+    /* Spinners */
     .spinner {
-      width: 40px;
-      height: 40px;
-      border: 4px solid rgba(255, 255, 255, 0.15);
-      border-top-color: #007AFF;
+      width: 38px;
+      height: 38px;
+      border: 3.5px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--flutter-blue);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -73,73 +100,85 @@
       to { transform: rotate(360deg); }
     }
 
+    /* 1. Login Screen */
     .login-card {
       width: 100%;
-      background-color: #1C1C1E;
-      padding: 32px 26px;
+      background-color: var(--panel-dark);
+      padding: 30px;
       border-radius: 25px;
       border: 1px solid rgba(255, 255, 255, 0.08);
       text-align: center;
     }
 
     .login-card h1 {
-      font-size: 30px;
-      font-weight: 900;
-      margin-bottom: 36px;
+      font-size: 32px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 40px;
     }
 
     .input-group {
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      margin-bottom: 24px;
+      gap: 20px;
+      margin-bottom: 10px;
     }
 
     .input-group input {
       width: 100%;
-      background-color: rgba(0, 0, 0, 0.35);
-      border: 1px solid transparent;
+      background-color: rgba(0, 0, 0, 0.3);
+      border: none;
       border-radius: 15px;
       padding: 16px;
       color: #ffffff;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
       text-align: center;
       outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .input-group input:focus {
-      border-color: #007AFF;
     }
 
     .input-group input::placeholder {
-      color: rgba(255, 255, 255, 0.5);
+      color: rgba(255, 255, 255, 0.54);
+      font-weight: bold;
     }
 
     .error-text {
-      color: #FF3B30;
+      color: #F44336;
       font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 18px;
+      font-weight: bold;
+      margin-top: 15px;
     }
 
+    .login-btn-wrap {
+      margin-top: 30px;
+    }
+
+    /* Buttons */
     .btn-primary {
-      background-color: #007AFF;
+      background-color: var(--flutter-blue);
       color: #ffffff;
       border: none;
-      border-radius: 18px;
-      padding: 15px 16px;
+      border-radius: 20px;
+      padding: 14px 12px;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
       cursor: pointer;
-      transition: opacity 0.2s, background-color 0.2s;
+      box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3);
       flex: 1;
+      transition: opacity 0.15s;
+    }
+
+    .btn-login-submit {
+      border-radius: 15px;
+      padding: 16px;
+      width: 100%;
+      box-shadow: none;
     }
 
     .btn-primary:disabled {
-      background-color: #2C2C2E;
-      color: rgba(255, 255, 255, 0.4);
+      background-color: #424242;
+      color: rgba(255, 255, 255, 0.5);
+      box-shadow: none;
       cursor: not-allowed;
     }
 
@@ -149,73 +188,77 @@
 
     .btn-outline {
       background-color: transparent;
-      color: #007AFF;
-      border: 2px solid #007AFF;
-      border-radius: 18px;
-      padding: 14px 16px;
+      color: var(--flutter-blue);
+      border: 2px solid var(--flutter-blue);
+      border-radius: 20px;
+      padding: 16px 12px;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
       cursor: pointer;
       flex: 1;
     }
 
     .btn-outline:active {
-      background-color: rgba(0, 122, 255, 0.12);
+      background-color: rgba(33, 150, 243, 0.12);
     }
 
-    .full-width {
-      width: 100%;
-    }
-
+    /* App Bar */
     .app-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
+      padding: 12px 16px;
       background-color: #000000;
       flex-shrink: 0;
     }
 
     .app-bar h2 {
-      font-size: 21px;
-      font-weight: 700;
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffffff;
     }
 
     .app-bar .spacer {
-      width: 36px;
+      width: 40px;
     }
 
     .icon-btn {
       background: transparent;
       border: none;
-      color: rgba(255, 255, 255, 0.8);
+      color: rgba(255, 255, 255, 0.7);
       cursor: pointer;
-      padding: 6px;
+      width: 40px;
+      height: 40px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
     }
 
-    .icon-btn:hover {
+    .icon-btn.white {
+      color: #ffffff;
+    }
+
+    .icon-btn:active {
       background-color: rgba(255, 255, 255, 0.1);
     }
 
+    /* Home Content */
     .home-content {
       flex: 1;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding-top: 8px;
+      padding-top: 10px;
     }
 
     .counter-card {
-      background-color: #1C1C1E;
-      margin: 0 22px;
-      padding: 28px 18px;
+      background-color: var(--panel-dark);
+      margin: 0 24px;
+      padding: 30px 20px;
       border-radius: 30px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 15px 20px rgba(0, 0, 0, 0.5);
       text-align: center;
       flex-shrink: 0;
     }
@@ -223,82 +266,84 @@
     .start-date-label {
       font-size: 13px;
       color: rgba(255, 255, 255, 0.54);
-      font-weight: 700;
-      letter-spacing: 0.5px;
+      font-weight: bold;
+      letter-spacing: 1px;
       margin-bottom: 10px;
     }
 
     .days-number {
-      font-size: 88px;
+      font-size: 100px;
       font-weight: 900;
       line-height: 1;
       color: #ffffff;
-      margin: 4px 0;
     }
 
     .days-subtitle {
       font-size: 19px;
-      color: rgba(255, 255, 255, 0.75);
-      font-weight: 700;
-      margin-bottom: 18px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      margin-bottom: 20px;
     }
 
     .thursday-badge {
       display: inline-block;
-      padding: 9px 20px;
+      padding: 10px 20px;
       border-radius: 35px;
-      border: 1px solid #007AFF;
-      font-size: 15px;
-      font-weight: 700;
+      border: 1px solid rgba(33, 150, 243, 0.9);
+      font-size: 16px;
+      font-weight: bold;
     }
 
     .thursday-badge.love-day {
-      border-color: #FF3B30;
-      color: #FF3B30;
+      border-color: rgba(244, 67, 54, 0.9);
+      color: #F44336;
     }
 
     .red-num {
-      color: #FF3B30;
-      margin-left: 4px;
+      color: #F44336;
     }
 
     .blue-text {
-      color: #007AFF;
+      color: var(--flutter-blue);
     }
 
     .section-header {
       text-align: center;
-      padding: 18px 24px 10px;
+      padding: 20px 24px 10px;
       flex-shrink: 0;
     }
 
     .section-header p {
       color: rgba(255, 255, 255, 0.7);
-      font-weight: 700;
-      font-size: 15px;
+      font-weight: bold;
+      font-size: 16px;
     }
 
+    /* Lists & Memory Cards */
     .list-content {
       flex: 1;
       overflow-y: auto;
-      padding-top: 10px;
+      padding-top: 20px;
     }
 
     .memories-list {
       flex: 1;
       overflow-y: auto;
-      padding-bottom: 20px;
+      padding-bottom: 16px;
     }
 
     .empty-state {
       height: 100%;
-      min-height: 200px;
+      min-height: 180px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: rgba(255, 255, 255, 0.4);
-      font-weight: 700;
+      color: rgba(255, 255, 255, 0.38);
+      font-weight: bold;
+      font-size: 15px;
       text-align: center;
       padding: 20px;
       gap: 8px;
@@ -306,23 +351,22 @@
 
     .empty-state .sub-hint {
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.25);
+      color: rgba(255, 255, 255, 0.3);
     }
 
     .memory-card {
-      background: linear-gradient(180deg, #007AFF 0%, #0040DD 100%);
-      margin: 6px 22px;
-      padding: 12px 14px;
+      background: linear-gradient(180deg, var(--card-blue-top) 0%, var(--card-blue-bottom) 100%);
+      margin: 4px 24px;
+      padding: 12px;
       border-radius: 15px;
-      box-shadow: 0 3px 8px rgba(0, 122, 255, 0.3);
+      box-shadow: 0 3px 5px rgba(33, 150, 243, 0.3);
       cursor: pointer;
-      transition: transform 0.15s ease;
-      position: relative;
+      transition: all 0.25s ease-in-out;
     }
 
     .memory-card.trash-card {
-      background: linear-gradient(180deg, #424245 0%, #212124 100%);
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+      background: linear-gradient(180deg, #424242 0%, #212121 100%);
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.26);
     }
 
     .card-header {
@@ -330,38 +374,40 @@
       align-items: center;
       justify-content: space-between;
       position: relative;
+      min-height: 26px;
     }
 
     .time-passed-group, .date-group {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13.5px;
-      font-weight: 700;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: bold;
       color: #ffffff;
     }
 
     .red-circle {
       width: 26px;
       height: 26px;
-      background-color: #FF3B30;
+      background-color: var(--badge-red);
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: bold;
       color: #ffffff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.26);
     }
 
     .today-pill {
-      background-color: #FF3B30;
-      padding: 4px 10px;
+      background-color: var(--badge-red);
+      padding: 5px 10px;
       border-radius: 15px;
       font-size: 12.5px;
-      font-weight: 700;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      font-weight: bold;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.26);
     }
 
     .card-arrow {
@@ -369,8 +415,9 @@
       left: 50%;
       transform: translateX(-50%) rotate(0deg);
       transition: transform 0.25s ease;
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(255, 255, 255, 0.54);
       display: flex;
+      pointer-events: none;
     }
 
     .memory-card.expanded .card-arrow {
@@ -378,11 +425,11 @@
     }
 
     .soft-delete-btn {
-      background: rgba(255, 59, 48, 0.25);
+      background: rgba(244, 67, 54, 0.25);
       border: none;
       color: #ffffff;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -391,8 +438,8 @@
       margin-right: 4px;
     }
 
-    .soft-delete-btn:hover {
-      background: #FF3B30;
+    .soft-delete-btn:active {
+      background: #F44336;
     }
 
     .card-body {
@@ -400,10 +447,11 @@
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.24);
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.6;
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 1.5;
       text-align: right;
+      color: #ffffff;
       word-wrap: break-word;
     }
 
@@ -416,20 +464,21 @@
     }
 
     .yellow-timestamp {
-      color: #FFD60A;
+      color: #FFEB3B;
     }
 
+    /* Trash Bin Controls */
     .trash-item-wrapper {
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .trash-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 38px 2px;
+      padding: 6px 40px 2px;
     }
 
     .trash-info {
@@ -437,15 +486,15 @@
     }
 
     .days-left-text {
-      color: #FF453A;
+      color: #FF5252;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: bold;
     }
 
     .deleted-date-text {
-      color: rgba(255, 255, 255, 0.5);
-      font-size: 10.5px;
-      margin-top: 3px;
+      color: rgba(255, 255, 255, 0.54);
+      font-size: 10px;
+      margin-top: 4px;
     }
 
     .trash-action-btn {
@@ -460,25 +509,26 @@
     }
 
     .trash-action-btn.delete-forever {
-      color: #FF3B30;
+      color: #F44336;
     }
 
     .trash-action-btn.restore {
-      color: #32D74B;
+      color: #4CAF50;
     }
 
+    /* Bottom Bars */
     .bottom-bar {
       display: flex;
-      gap: 14px;
-      padding: 12px 22px 22px;
+      gap: 15px;
+      padding: 10px 24px 20px;
       background-color: #000000;
-      box-shadow: 0 -5px 20px rgba(0, 122, 255, 0.1);
+      box-shadow: 0 -5px 20px rgba(33, 150, 243, 0.1);
       flex-shrink: 0;
     }
 
     .trash-footer {
-      background-color: #1C1C1E;
-      padding: 8px;
+      background-color: var(--panel-dark);
+      padding: 6px;
       flex-shrink: 0;
     }
 
@@ -488,25 +538,26 @@
       border: none;
       color: #ffffff;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 6px;
+      padding: 4px;
       cursor: pointer;
     }
 
     .trash-icon-circle {
       background-color: #000000;
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
+    /* Add Memory Modal */
     .modal-backdrop, .dialog-backdrop {
       position: fixed;
       inset: 0;
@@ -521,11 +572,11 @@
     }
 
     .modal-sheet {
-      background-color: #1C1C1E;
+      background-color: var(--panel-dark);
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       border-radius: 30px 30px 0 0;
-      padding: 28px 26px 34px;
+      padding: 30px;
       animation: slideUp 0.25s ease-out;
     }
 
@@ -537,22 +588,24 @@
     .modal-sheet h3 {
       text-align: center;
       font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 24px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 25px;
     }
 
     .date-picker-box {
       position: relative;
       border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 15px;
-      padding: 15px 16px;
+      padding: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 15px;
       cursor: pointer;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
+      color: #ffffff;
     }
 
     .date-picker-box input[type="date"] {
@@ -572,20 +625,30 @@
       padding: 14px 16px;
       color: #ffffff;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: bold;
       resize: none;
       outline: none;
-      margin-bottom: 22px;
+      margin-bottom: 25px;
     }
 
     .textarea-wrapper textarea:focus {
-      border-color: #007AFF;
+      border-color: var(--flutter-blue);
     }
 
     .textarea-wrapper textarea::placeholder {
-      color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: bold;
     }
 
+    .btn-modal-save {
+      width: 100%;
+      padding: 16px;
+      border-radius: 15px;
+      box-shadow: none;
+    }
+
+    /* Alert Dialog */
     .dialog-backdrop {
       align-items: center;
       justify-content: center;
@@ -594,25 +657,25 @@
     }
 
     .dialog-box {
-      background-color: #1C1C1E;
-      border-radius: 20px;
+      background-color: var(--panel-dark);
+      border-radius: 24px;
       padding: 24px;
       width: 100%;
-      max-width: 340px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: 320px;
     }
 
     .dialog-box h4 {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 10px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 12px;
     }
 
     .dialog-box p {
-      color: rgba(255, 255, 255, 0.75);
-      font-size: 14.5px;
-      font-weight: 700;
-      margin-bottom: 22px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 24px;
       line-height: 1.5;
     }
 
@@ -626,17 +689,17 @@
       background: transparent;
       border: none;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: bold;
       cursor: pointer;
       padding: 6px 10px;
     }
 
     .dialog-btn.cancel {
-      color: #8E8E93;
+      color: #9E9E9E;
     }
 
     .dialog-btn.confirm {
-      color: #FF453A;
+      color: #FF5252;
     }
   </style>
 </head>
@@ -646,6 +709,7 @@
     <div class="spinner"></div>
   </div>
 
+  <!-- Login Screen -->
   <div id="loginScreen" class="screen center-screen">
     <div class="login-card">
       <h1>چوونەژوورەوە</h1>
@@ -654,13 +718,16 @@
         <input type="password" id="passwordInput" placeholder="وشەی نهێنی" autocomplete="current-password" />
       </div>
       <p id="loginError" class="error-text hidden"></p>
-      <button id="loginBtn" class="btn-primary full-width">
-        <span id="loginBtnText">چوونەژوورەوە</span>
-        <div id="loginSpinner" class="spinner-small hidden"></div>
-      </button>
+      <div class="login-btn-wrap">
+        <button id="loginBtn" class="btn-primary btn-login-submit">
+          <span id="loginBtnText">چوونەژوورەوە</span>
+          <div id="loginSpinner" class="spinner-small hidden"></div>
+        </button>
+      </div>
     </div>
   </div>
 
+  <!-- Home Screen -->
   <div id="homeScreen" class="screen app-container">
     <header class="app-bar">
       <div class="spacer"></div>
@@ -696,9 +763,10 @@
     </footer>
   </div>
 
+  <!-- Archive Screen -->
   <div id="archiveScreen" class="screen app-container">
     <header class="app-bar">
-      <button id="backFromArchiveBtn" class="icon-btn" title="گەڕانەوە">
+      <button id="backFromArchiveBtn" class="icon-btn white" title="گەڕانەوە">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
         </svg>
@@ -723,9 +791,10 @@
     </footer>
   </div>
 
+  <!-- Trash Screen -->
   <div id="trashScreen" class="screen app-container">
     <header class="app-bar">
-      <button id="backFromTrashBtn" class="icon-btn" title="گەڕانەوە">
+      <button id="backFromTrashBtn" class="icon-btn white" title="گەڕانەوە">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
         </svg>
@@ -739,13 +808,14 @@
     </main>
   </div>
 
+  <!-- Add Memory Modal -->
   <div id="addMemoryModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <h3>تۆمارکردنی یادگاری</h3>
       
       <div class="date-picker-box" onclick="document.getElementById('memoryDateInput').showPicker()">
         <span id="selectedDateDisplay">2025/1/1</span>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="#007AFF">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#2196F3">
           <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/>
         </svg>
         <input type="date" id="memoryDateInput" min="2020-03-26" />
@@ -755,10 +825,11 @@
         <textarea id="memoryDescInput" rows="3" placeholder="لەم ڕۆژە چی ڕوویدا ؟"></textarea>
       </div>
 
-      <button id="saveMemoryBtn" class="btn-primary full-width" disabled>پاشەکەوتکردن</button>
+      <button id="saveMemoryBtn" class="btn-primary btn-modal-save" disabled>پاشەکەوتکردن</button>
     </div>
   </div>
 
+  <!-- Dialog -->
   <div id="confirmDialog" class="dialog-backdrop hidden">
     <div class="dialog-box">
       <h4 id="dialogTitle">دڵنیای؟</h4>
@@ -769,6 +840,42 @@
       </div>
     </div>
   </div>
+
+  <!-- PWA Manifest & Custom 26/3 App Icon Setup -->
+  <script>
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="115" fill="#1C1C1E"/>
+        <rect x="44" y="44" width="424" height="424" rx="90" fill="#000000" stroke="#007AFF" stroke-width="10"/>
+        <path d="M44 134 C44 84 84 44 134 44 L378 44 C428 44 468 84 468 134 L468 165 L44 165 Z" fill="#FF3B30"/>
+        <text x="256" y="128" font-family="sans-serif" font-size="68" font-weight="900" fill="#FFFFFF" text-anchor="middle">3</text>
+        <text x="256" y="345" font-family="sans-serif" font-size="185" font-weight="900" fill="#FFFFFF" text-anchor="middle">26</text>
+        <circle cx="256" cy="405" r="14" fill="#007AFF"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+
+      const appleTouch = document.createElement('link');
+      appleTouch.rel = 'apple-touch-icon';
+      appleTouch.href = iconUrl;
+      document.head.appendChild(appleTouch);
+
+      const manifest = {
+        name: 'ژمێرەری یادگارییەکان',
+        short_name: 'یادگارییەکانمان',
+        start_url: location.href,
+        display: 'standalone',
+        background_color: '#000000',
+        theme_color: '#000000',
+        orientation: 'portrait',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      document.getElementById('dynamicManifest').href = URL.createObjectURL(manifestBlob);
+    })();
+  </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1024,7 +1131,7 @@
             ${dateHTML}
             ${showDeleteBtn ? `
               <button class="soft-delete-btn" title="سڕینەوە">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
                 </svg>
               </button>
@@ -1101,7 +1208,7 @@
       if (deletedMemories.length === 0) {
         trashListEl.innerHTML = `
           <div class="empty-state">
-            <svg viewBox="0 0 24 24" width="60" height="60" fill="#8E8E93">
+            <svg viewBox="0 0 24 24" width="60" height="60" fill="#9E9E9E">
               <path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/>
             </svg>
             <div>سەلەکە بەتاڵە</div>
@@ -1130,7 +1237,7 @@
             </button>
             <div class="trash-info">
               <div class="days-left-text">${daysLeftLabel}</div>
-              <div class="deleted-date-text">سڕاوەتەوە لە : ${mem.deletedAt.getDate()}/${mem.deletedAt.getMonth() + 1}/${mem.deletedAt.getFullYear()}</div>
+              <div class="deleted-date-text">سڕاوەتەوە لە  :  ${mem.deletedAt.getDate()}/${mem.deletedAt.getMonth() + 1}/${mem.deletedAt.getFullYear()}</div>
             </div>
             <button class="trash-action-btn restore" title="گەڕاندنەوە بۆ ئەرشیف">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
