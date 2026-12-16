@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="یادگارییەکانمان" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="یادگارییەکانمان" />
-  <link id="iconLink" rel="icon" type="image/png" href="./icon.png" />
-  <link id="appleIconLink" rel="apple-touch-icon" href="./icon.png" />
+  <link id="iconLink" rel="icon" type="image/jpeg" href="./icon.jpeg" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="./icon.jpeg" />
   <link id="dynamicManifest" rel="manifest" />
 
   <!-- Official NRT Kurdish Font -->
@@ -891,10 +891,10 @@
     </div>
   </div>
 
-  <!-- Dynamic Manifest Linking to Uploaded icon.png -->
+  <!-- Dynamic Manifest Linking to Uploaded icon.jpeg -->
   <script>
     (function setupManifest() {
-      const iconUrl = new URL('./icon.png', location.href).href;
+      const iconUrl = new URL('./icon.jpeg', location.href).href;
       const manifest = {
         name: 'ژمێرەری یادگارییەکان',
         short_name: 'یادگارییەکانمان',
@@ -904,8 +904,8 @@
         theme_color: '#000000',
         orientation: 'portrait',
         icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
+          { src: iconUrl, sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
+          { src: iconUrl, sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
         ]
       };
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
