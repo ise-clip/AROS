@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="یادگارییەکانمان" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="یادگارییەکانمان" />
-  <link id="iconLink" rel="icon" type="image/jpeg" href="./icon.jpeg" />
-  <link id="appleIconLink" rel="apple-touch-icon" href="./icon.jpeg" />
+  <link id="iconLink" rel="icon" type="image/png" href="./icon.png" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="./icon.png" />
   <link id="dynamicManifest" rel="manifest" />
 
   <!-- Official NRT Kurdish Font -->
@@ -114,13 +114,13 @@
       height: 100dvh;
     }
 
-    /* Animated Splash Counter instead of Image/Spinner */
+    /* Animated Splash Counter Only */
     .splash-counter-wrap {
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      justify-content: center;
     }
 
     .splash-number {
@@ -130,13 +130,6 @@
       color: #ffffff;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 0 30px rgba(0, 122, 255, 0.45);
-    }
-
-    .splash-label {
-      font-size: 18px;
-      font-weight: bold;
-      color: var(--flutter-blue);
-      letter-spacing: 0.5px;
     }
 
     .spinner-small {
@@ -759,11 +752,10 @@
 </head>
 <body>
 
-  <!-- 5-Second Counting Loading Screen (1 -> Today's Days) -->
+  <!-- 5-Second Counting Loading Screen (1 -> Today's Days, number only) -->
   <div id="loadingScreen" class="screen active center-screen">
     <div class="splash-counter-wrap">
       <div id="splashDaysCount" class="splash-number">1</div>
-      <div class="splash-label">ڕۆژە پێکەوەین</div>
     </div>
   </div>
 
@@ -899,10 +891,10 @@
     </div>
   </div>
 
-  <!-- Dynamic Manifest Linking to Uploaded icon.jpeg -->
+  <!-- Dynamic Manifest Linking to Uploaded icon.png -->
   <script>
     (function setupManifest() {
-      const iconUrl = new URL('./icon.jpeg', location.href).href;
+      const iconUrl = new URL('./icon.png', location.href).href;
       const manifest = {
         name: 'ژمێرەری یادگارییەکان',
         short_name: 'یادگارییەکانمان',
@@ -912,8 +904,8 @@
         theme_color: '#000000',
         orientation: 'portrait',
         icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
-          { src: iconUrl, sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
+          { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
         ]
       };
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -956,7 +948,7 @@
 
     const TARGET_UID = "TQDGETFCCId5iIccckQ2SHxnSJB2";
     const START_DATE = new Date(2020, 2, 26);
-    const ANIMATION_DURATION = 5000; // 5 seconds exact
+    const ANIMATION_DURATION = 5000;
     let currentUser = null;
     let allMemories = [];
     let unsubscribeMemories = null;
@@ -973,7 +965,6 @@
       document.getElementById(screenId).classList.add('active');
     }
 
-    // Smooth 5-second count-up from 1 to targetDays
     function animateCountUp(element, targetDays, durationMs, onComplete) {
       const startTime = performance.now();
       const startVal = 1;
@@ -981,7 +972,6 @@
       function step(nowTime) {
         const elapsed = nowTime - startTime;
         const progress = Math.min(elapsed / durationMs, 1);
-        // Smooth ease-out curve so it slows gently onto the final number
         const eased = 1 - Math.pow(1 - progress, 3);
         const currentVal = Math.round(startVal + (targetDays - startVal) * eased);
         element.textContent = currentVal;
@@ -998,7 +988,6 @@
       requestAnimationFrame(step);
     }
 
-    // Run the 5-second splash counter immediately on app launch
     const splashEl = document.getElementById('splashDaysCount');
     const initialTargetDays = getTotalDays();
     animateCountUp(splashEl, initialTargetDays, ANIMATION_DURATION, () => {
