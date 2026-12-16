@@ -14,9 +14,26 @@
   <meta name="application-name" content="یادگارییەکانمان" />
   <link id="dynamicManifest" rel="manifest" />
 
-  <!-- NRT Kurdish Font & Fallback -->
+  <!-- Official NRT Kurdish Font -->
+  <style>
+    @font-face {
+      font-family: 'NRT';
+      src: url('https://cdn.jsdelivr.net/gh/rastikerdar/nrt-font@v1.0.0/dist/NRT-Reg.woff2') format('woff2'),
+           url('https://raw.githubusercontent.com/kurdish-fonts/NRT/master/NRT-Reg.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NRT';
+      src: url('https://cdn.jsdelivr.net/gh/rastikerdar/nrt-font@v1.0.0/dist/NRT-Bd.woff2') format('woff2'),
+           url('https://raw.githubusercontent.com/kurdish-fonts/NRT/master/NRT-Bd.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
   <link href="https://fonts.cdnfonts.com/css/nrt-reg" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -31,7 +48,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'NRT', 'NRT Reg', 'Noto Sans Arabic', sans-serif;
+      font-family: 'NRT', 'NRT Reg', Tahoma, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -841,16 +858,39 @@
     </div>
   </div>
 
-  <!-- PWA Manifest & Custom 26/3 App Icon Setup -->
+  <!-- PWA Manifest & Stylish 26/3 App Icon -->
   <script>
     (function setupPWA() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <rect width="512" height="512" rx="115" fill="#1C1C1E"/>
-        <rect x="44" y="44" width="424" height="424" rx="90" fill="#000000" stroke="#007AFF" stroke-width="10"/>
-        <path d="M44 134 C44 84 84 44 134 44 L378 44 C428 44 468 84 468 134 L468 165 L44 165 Z" fill="#FF3B30"/>
-        <text x="256" y="128" font-family="sans-serif" font-size="68" font-weight="900" fill="#FFFFFF" text-anchor="middle">3</text>
-        <text x="256" y="345" font-family="sans-serif" font-size="185" font-weight="900" fill="#FFFFFF" text-anchor="middle">26</text>
-        <circle cx="256" cy="405" r="14" fill="#007AFF"/>
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1C1C1E"/>
+            <stop offset="100%" stop-color="#050507"/>
+          </linearGradient>
+          <linearGradient id="blueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#007AFF"/>
+            <stop offset="100%" stop-color="#0040DD"/>
+          </linearGradient>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3898FF"/>
+            <stop offset="50%" stop-color="#0055FF"/>
+            <stop offset="100%" stop-color="#FF3B30"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="115" fill="url(#bgGrad)"/>
+        <rect x="26" y="26" width="460" height="460" rx="96" fill="none" stroke="url(#ringGrad)" stroke-width="8" opacity="0.85"/>
+        <circle cx="256" cy="256" r="195" fill="url(#blueGrad)" opacity="0.14"/>
+        <!-- Heart Accent at Top -->
+        <path d="M256 142l-7-6.5C224 113 208 98 208 80c0-15 11.5-26.5 26.5-26.5 8.5 0 16.5 4 21.5 10.5 5-6.5 13-10.5 21.5-10.5 15 0 26.5 11.5 26.5 26.5 0 18-16 33-41 55.5l-7 6.5z" fill="#007AFF"/>
+        <!-- 26 -->
+        <text x="195" y="310" font-family="Arial, Helvetica, sans-serif" font-size="148" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="-4">26</text>
+        <!-- Slash / -->
+        <line x1="315" y1="190" x2="275" y2="330" stroke="#3898FF" stroke-width="16" stroke-linecap="round"/>
+        <!-- Red Badge with 3 -->
+        <circle cx="378" cy="278" r="56" fill="#FF3B30"/>
+        <text x="378" y="302" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" fill="#FFFFFF" text-anchor="middle">3</text>
+        <!-- Subtle Bottom Glow Line -->
+        <rect x="176" y="388" width="160" height="8" rx="4" fill="url(#blueGrad)"/>
       </svg>`;
       const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
 
